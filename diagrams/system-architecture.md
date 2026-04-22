@@ -1,11 +1,12 @@
-%% NovaIntel — System Architecture
-%% A live insurance sales call streams through voice intake → social/objection pre-filters
-%% → intent classifier → one of the sales-training zones (warmup, permission, discovery,
-%% consequence, product, banking, hospital, goldilocks, objections) → methodology-gated
-%% coaching → post-call actions.
-%%
-%% This is the production topology. Every node is a real component.
+# System Architecture
 
+A live insurance sales call streams through voice intake → social/objection
+pre-filters → intent classifier → one of the sales-training zones
+(`warmup · permission · discovery · consequence · product · banking · hospital · goldilocks · objections`) →
+methodology-gated coaching → post-call actions. Every node below is a real
+component in the production topology.
+
+```mermaid
 graph TB
     subgraph Client["Browser"]
         UI[Agent UI<br/>React + Vite + Tailwind + shadcn/ui]
@@ -85,3 +86,4 @@ graph TB
     class AGENTDB,APPDB,RLS data
     class HAIKU,SONNET,DG ai
     class GATE gate
+```

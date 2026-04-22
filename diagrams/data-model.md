@@ -1,21 +1,25 @@
-%% NovaIntel — Core Data Model (simplified, public version)
-%% The prod schema has 157 migrations worth of evolution. This is the stable core.
-%% RLS (Row-Level Security) is enforced at the table level — every row has an owner.
+# Core Data Model
 
+Simplified public version of the stable core schema. The production database
+has 157 migrations worth of evolution behind it; this shows the 8 tables that
+matter. RLS (Row-Level Security) is enforced at the table level — every row
+has an owner, and every query passes through the policy layer.
+
+```mermaid
 erDiagram
     agent_profiles ||--o{ calls : "owns"
     agent_profiles ||--o{ subscriptions : "has"
     calls ||--o{ call_turns : "contains"
     calls ||--o{ coaching_events : "emits"
     calls ||--o{ call_outcomes : "resolves to"
-    specialists ||--o{ coaching_events : "produced by"
+    zone_specialists ||--o{ coaching_events : "produced by"
     knowledge_base ||--o{ coaching_events : "grounded in"
 
     agent_profiles {
         uuid id PK
         text email UK
         text full_name
-        text globe_life_code "nullable — carrier ID"
+        text carrier_code "nullable — for multi-carrier support"
         timestamptz created_at
         timestamptz last_active_at
     }
@@ -23,8 +27,7 @@ erDiagram
     calls {
         uuid id PK
         uuid agent_id FK
-        text lead_type "PlusLead | GlobeMarket | ..."
-        text persona "BDR | agent | manager"
+        text lead_type
         timestamptz started_at
         timestamptz ended_at
         interval duration
@@ -44,26 +47,27 @@ erDiagram
     coaching_events {
         uuid id PK
         uuid call_id FK
-        uuid specialist_id FK
+        uuid zone_specialist_id FK
         text intent_classified
         text coaching_text
         float model_confidence
-        boolean suppressed "true = gate blocked delivery"
+        boolean suppressed "gate blocked delivery"
+        jsonb checkpoint_state "methodology gate inputs"
         timestamptz emitted_at
     }
 
-    specialists {
+    zone_specialists {
         uuid id PK
-        text name "discovery | objection | consequence | close | rapport | qualification | compliance | followup"
+        text zone "warmup | permission | discovery | consequence | product | banking | hospital | goldilocks | objections"
         text system_prompt
-        text model "claude-sonnet-4 | claude-haiku"
+        text model "claude-sonnet-4-20250514 | claude-haiku-4-5-20251001"
         jsonb config
     }
 
     knowledge_base {
         uuid id PK
-        text concept "one of 52 documented sales methodology concepts"
-        text teaching "one of 216 grounded teachings"
+        text concept
+        text teaching
         text category
         vector embedding "pgvector"
     }
@@ -71,7 +75,7 @@ erDiagram
     call_outcomes {
         uuid id PK
         uuid call_id FK
-        text outcome "sold | callback | not_qualified | no_answer | ..."
+        text outcome "sold | callback | not_qualified | no_answer | declined"
         numeric premium_amount
         jsonb post_call_actions_fired
         timestamptz resolved_at
@@ -85,3 +89,4 @@ erDiagram
         text status "active | past_due | canceled"
         timestamptz current_period_end
     }
+```
