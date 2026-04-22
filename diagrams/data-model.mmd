@@ -1,0 +1,87 @@
+%% NovaIntel — Core Data Model (simplified, public version)
+%% The prod schema has 157 migrations worth of evolution. This is the stable core.
+%% RLS (Row-Level Security) is enforced at the table level — every row has an owner.
+
+erDiagram
+    agent_profiles ||--o{ calls : "owns"
+    agent_profiles ||--o{ subscriptions : "has"
+    calls ||--o{ call_turns : "contains"
+    calls ||--o{ coaching_events : "emits"
+    calls ||--o{ call_outcomes : "resolves to"
+    specialists ||--o{ coaching_events : "produced by"
+    knowledge_base ||--o{ coaching_events : "grounded in"
+
+    agent_profiles {
+        uuid id PK
+        text email UK
+        text full_name
+        text globe_life_code "nullable — carrier ID"
+        timestamptz created_at
+        timestamptz last_active_at
+    }
+
+    calls {
+        uuid id PK
+        uuid agent_id FK
+        text lead_type "PlusLead | GlobeMarket | ..."
+        text persona "BDR | agent | manager"
+        timestamptz started_at
+        timestamptz ended_at
+        interval duration
+        text deepgram_session_id
+    }
+
+    call_turns {
+        uuid id PK
+        uuid call_id FK
+        text speaker "agent | prospect"
+        text transcript
+        timestamptz ts
+        float confidence
+        jsonb diarization_metadata
+    }
+
+    coaching_events {
+        uuid id PK
+        uuid call_id FK
+        uuid specialist_id FK
+        text intent_classified
+        text coaching_text
+        float model_confidence
+        boolean suppressed "true = gate blocked delivery"
+        timestamptz emitted_at
+    }
+
+    specialists {
+        uuid id PK
+        text name "discovery | objection | consequence | close | rapport | qualification | compliance | followup"
+        text system_prompt
+        text model "claude-sonnet-4 | claude-haiku"
+        jsonb config
+    }
+
+    knowledge_base {
+        uuid id PK
+        text concept "one of 52 documented sales methodology concepts"
+        text teaching "one of 216 grounded teachings"
+        text category
+        vector embedding "pgvector"
+    }
+
+    call_outcomes {
+        uuid id PK
+        uuid call_id FK
+        text outcome "sold | callback | not_qualified | no_answer | ..."
+        numeric premium_amount
+        jsonb post_call_actions_fired
+        timestamptz resolved_at
+    }
+
+    subscriptions {
+        uuid id PK
+        uuid agent_id FK
+        text stripe_customer_id
+        text stripe_subscription_id
+        text status "active | past_due | canceled"
+        timestamptz current_period_end
+    }
